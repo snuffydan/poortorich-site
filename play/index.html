@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poor to Rich (prototype)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%201024%201024%22%20width%3D%221024%22%20height%3D%221024%22%3E%3Crect%20width%3D%221024%22%20height%3D%221024%22%20fill%3D%22%230f3d2e%22/%3E%3Cg%20transform%3D%22translate%28-12%2C57%29%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23f5c542%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%20%20%3Cpath%20d%3D%22M305%20230%20L322%20140%20L362%20186%20L405%20118%20L448%20186%20L488%20140%20L505%20230%20Z%22%20fill%3D%22%23f5c542%22%20stroke-width%3D%2222%22/%3E%20%20%3Cg%20stroke-width%3D%2240%22%3E%3Cpath%20d%3D%22M365%20262%20V790%22/%3E%3Cpath%20d%3D%22M445%20262%20V790%22/%3E%3C/g%3E%20%20%3Cg%20stroke-width%3D%2226%22%3E%3Cpath%20d%3D%22M365%20310%20H445%20M365%20380%20H445%20M365%20450%20H445%20M365%20520%20H445%20M365%20590%20H445%20M365%20660%20H445%20M365%20730%20H445%22/%3E%3C/g%3E%20%20%3Cg%20stroke-width%3D%2260%22%3E%20%20%20%20%3Cpath%20d%3D%22M145%20670%20V410%20H195%20A75%2075%200%200%201%20195%20560%20H145%20M205%20560%20L275%20670%22/%3E%20%20%20%20%3Cpath%20d%3D%22M675.1%20456.4%20A85%20130%200%201%200%20675.1%20623.6%22/%3E%20%20%20%20%3Cpath%20d%3D%22M774%20410%20V670%20M904%20410%20V670%20M774%20540%20H904%22/%3E%20%20%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, but gentle: a calm word game you play with a cup of tea
+   IDEA letter tiles as coins: soft lilac while poor, honey gold once locked into the goal
+   PICTURE the live board: goal card, ladder of words, big current tiles, helplines, keyboard
+   COLOUR soft warm white and blush lilac by day, dusky plum at night; honey gold for locks and the goal, sage for help, soft coral for errors
+   TYPE Fredoka (rounded) for tiles and titles + Nunito Sans for text
+   LAYOUT laptop: board column + side panel (wallet, levels, rules); phone: board fills the screen, panel below */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf7f4,#211c26);--bg2:light-dark(#ffffff,#2a2430);--panel:light-dark(#f4edf2,#342c3a);--line:light-dark(#e6dbe3,#4a4052);
+--ink:light-dark(#3a3140,#f2ecf4);--mute:light-dark(#76697c,#b8adbe);
+--pew:light-dark(#e6e0ec,#4c4356);--pew2:light-dark(#f3f0f6,#5c5267);--tink:light-dark(#3a3140,#f2ecf4);
+--gold:light-dark(#f7da86,#f0cf73);--gold2:light-dark(#ecbf52,#d6a640);--goldink:light-dark(#5a3d06,#3d2804);
+--goalbg:light-dark(#fff4d6,#3b3122);--sel:light-dark(#8c78d4,#b6a5f5);--sage:light-dark(#4f9e83,#82cbb0);--coral:light-dark(#cf5c50,#ff9a8a);--shadow:light-dark(#d7cdd9,#140f18)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.c{width:18px;height:18px;flex:none}
+.wrap{max-width:1180px;margin:0 auto;padding:12px max(16px,4vw) 24px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start}}
+.game{display:flex;flex-direction:column;gap:10px;min-height:calc(100svh - 36px);max-width:560px;width:100%;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:3px;font:600 17px "Fredoka",sans-serif}
+.mark i{font-style:normal;width:25px;height:25px;display:grid;place-items:center;border-radius:7px;background:var(--pew);color:var(--tink)}
+.mark i.g{background:var(--gold);color:var(--goldink)}
+.mark b{margin:0 3px;color:var(--gold2)}
+.appi{width:32px;height:32px;border-radius:8px;margin-right:6px;flex:none}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 8px;font-weight:800;white-space:nowrap}
+.pill small{font-weight:700;color:var(--mute);font-size:14px}
+.lvl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.lvl h1{font:600 clamp(26px,6vw,32px)/1.05 "Fredoka",sans-serif;margin:0}
+.lvl span{color:var(--mute);font-weight:700}
+.goalcard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;background:var(--goalbg);border:2px solid var(--gold2);border-radius:16px;padding:10px 14px}
+.goalcard p{margin:0;font-weight:800;line-height:1.2}
+.goalcard p small{display:block;font-weight:700;color:var(--mute);font-size:14px}
+.row{display:grid;gap:6px;justify-content:center}
+.t{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;font:600 20px "Fredoka",sans-serif;text-transform:uppercase;border:0;padding:0;position:relative}
+.goal .t{--tw:min(clamp(34px,9vw,46px),calc((100vw - 2*max(16px,4vw) - 32px - (var(--n,4) - 1)*6px)/var(--n,4)));width:var(--tw);font-size:calc(var(--tw)*.57);background:var(--gold);color:var(--goldink);box-shadow:0 3px 0 var(--gold2)}
+.ladder{flex:none;display:flex;align-items:center;gap:6px;overflow-x:auto;padding:8px 10px;min-height:48px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);scrollbar-width:thin}
+.ladder .w{display:flex;gap:2px;flex:none}
+.ladder .t{width:22px;font-size:13px;border-radius:5px;background:var(--pew);color:var(--tink)}
+.ladder .t.l{background:var(--gold);color:var(--goldink)}
+.ladder .ar{flex:none;color:var(--mute);font-weight:800}
+.ladder .empty{color:var(--mute);font-size:14px;margin:0 auto;text-align:center}
+.grow{flex:1 1 auto}
+@media(pointer:coarse){.kb{display:none!important}.grow{display:none}.game{min-height:0}}
+#kin{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;background:transparent;color:transparent}
+.cur .t{--tw:min(clamp(48px,13vw,70px),calc((100vw - 2*max(16px,4vw) - (var(--n,4) - 1)*6px)/var(--n,4)));width:var(--tw);font-size:calc(var(--tw)*.57);background:var(--pew2);color:var(--tink);box-shadow:inset 0 0 0 2px var(--pew),0 4px 0 var(--shadow);transition:transform .15s}
+.cur .t.l{background:var(--gold);color:var(--goldink);box-shadow:0 4px 0 var(--gold2)}
+.cur .t.l svg{position:absolute;right:4px;top:4px;width:13px;height:13px;stroke:var(--goldink);opacity:.6}
+.cur .t.u{outline:2px dashed var(--sage);outline-offset:2px}
+.cur .t.sel{transform:translateY(-6px);box-shadow:0 0 0 3px var(--sel),0 8px 0 var(--shadow)}
+.cur .t.rev{animation:pulse 1s ease-in-out 3}
+.cur.unlock .t.l{cursor:pointer;box-shadow:0 0 0 3px var(--sage)}
+.cur.shake{animation:shake .35s}
+.cur.win .t{animation:pop .5s ease both}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes pulse{50%{box-shadow:0 0 0 6px var(--sage)}}
+@keyframes pop{50%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.cur .t,.cur.shake,.cur.win .t{animation:none!important;transition:none}}
+.stat{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.stat span{background:var(--panel);border-radius:999px;padding:3px 12px;color:var(--mute);font-weight:700;font-size:14px;white-space:nowrap}
+.stat b{color:var(--ink)}
+.msg{min-height:46px;text-align:center;font-weight:700;padding:6px 10px;border-radius:10px}
+.msg.err{color:var(--coral)}
+.msg.trap{background:color-mix(in srgb,var(--coral) 14%,transparent);color:var(--coral)}
+.help{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.help button{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:6px 2px;min-height:62px;display:grid;justify-items:center;gap:1px;font-weight:800;font-size:14px;line-height:1.15}
+.help .p{display:flex;align-items:center;gap:3px;color:var(--mute);font-weight:700;font-size:13px;white-space:nowrap}
+.help .p svg.c{width:14px;height:14px}
+.help .p.free{color:var(--sage)}
+.kb{display:grid;gap:6px}
+.kb div{display:flex;gap:5px;justify-content:center}
+.kb button{flex:1 1 0;max-width:46px;height:50px;border:0;border-radius:8px;background:var(--panel);font:600 18px "Fredoka",sans-serif;text-transform:uppercase;box-shadow:0 2px 0 var(--line)}
+.kb button:active{background:var(--pew)}
+.ad{border:1px dashed var(--line);border-radius:8px;text-align:center;color:var(--mute);font-size:13px;padding:10px}
+.adx{display:block;margin:4px auto 0;background:none;border:0;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;min-height:44px;padding:0 12px;cursor:pointer}
+.noads .ad,.noads .adx{display:none}
+.sel{width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:inherit;margin-bottom:10px}
+.err{color:#c0392b;font-size:14px;margin:0 0 10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row2 .btn{margin:0}
+.mute{color:var(--mute)}
+aside{display:grid;gap:16px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font:600 22px/1.1 "Fredoka",sans-serif;margin:0 0 10px}
+.wallet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wallet div{background:var(--panel);border-radius:12px;padding:10px}
+.wallet b{display:block;font:600 26px/1.1 "Fredoka",sans-serif}
+.wallet span{color:var(--mute);font-size:14px}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.lv button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:56px;font-weight:800;padding:4px}
+.lv button.on{border-color:var(--gold2);box-shadow:0 0 0 2px var(--gold2)}
+.lv button:disabled{opacity:.4;cursor:default}
+.lv small{display:block;font-size:13px;color:var(--mute)}
+.tier{color:var(--mute);font-size:14px;margin:12px 0 6px;font-weight:700;cursor:pointer}
+.tier small{font-weight:600}
+.tier:first-child{margin-top:0}
+ol{margin:0;padding-left:20px}
+ol li{margin:4px 0}
+.btn{background:var(--gold);color:var(--goldink);border:0;border-radius:12px;padding:12px 18px;font-weight:800;min-height:48px;box-shadow:0 3px 0 var(--gold2)}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.over{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(3px);display:none;place-items:center;padding:16px;z-index:8}
+.over.on{display:grid}
+.sheet{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:380px;width:100%;text-align:center;display:grid;gap:12px;box-shadow:0 12px 40px var(--shadow)}
+.sheet h3{font:600 30px/1.05 "Fredoka",sans-serif;margin:0}
+.sheet p{margin:0;color:var(--mute)}
+.sheet .t{--tw:min(44px,calc((100vw - 78px - (var(--n,4) - 1)*6px)/var(--n,4)));width:var(--tw);font-size:calc(var(--tw)*.59);background:var(--gold);color:var(--goldink)}
+.reward{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.reward span{display:flex;align-items:center;gap:6px;background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:800;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:800;padding:10px 16px;border-radius:12px;display:none;z-index:9;max-width:calc(100% - 32px);text-align:center}
+.toast.on{display:block}
+.spot{position:relative;z-index:6;box-shadow:0 0 0 4px var(--sel)!important;border-radius:14px}
+#tut{position:fixed;z-index:7;width:min(320px,calc(100vw - 32px));background:var(--ink);color:var(--bg);border-radius:14px;padding:14px;display:none;box-shadow:0 10px 30px var(--shadow)}
+#tut.on{display:block}
+#tut p{margin:0 0 10px;font-weight:700}
+#tut div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tut button{border:0;border-radius:10px;padding:8px 14px;font-weight:800;min-height:40px}
+#tut .go{background:var(--gold);color:var(--goldink)}
+#tut .no{background:transparent;color:var(--bg);opacity:.8;text-decoration:underline}
+#tut small{opacity:.75}
+#load{padding:40px 16px;text-align:center;color:var(--mute)}
+.gear{padding:6px 12px;min-height:44px;min-width:44px}
+.info{width:22px;height:22px;margin-left:6px;border-radius:50%;border:1.5px solid var(--mute);background:transparent;color:var(--mute);font:800 12px/1 "Nunito Sans",sans-serif;padding:0;vertical-align:1px;position:relative}
+.info::after{content:"";position:absolute;inset:-11px}
+.stat span{display:inline-flex;align-items:center;gap:4px}
+.sheet{max-height:calc(100svh - 32px);overflow-y:auto}
+.sheet.set{text-align:left;max-width:440px;gap:6px}
+.set h3{margin-bottom:6px}
+.set h4{margin:12px 0 4px;font-size:14px;color:var(--mute);font-weight:800}
+.set .li{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:12px;background:var(--panel);text-align:left;font-weight:700}
+.set .li small{display:block;color:var(--mute);font-weight:600;font-size:13px}
+.set .li svg.i{color:var(--mute)}
+.sw{appearance:none;flex:none;width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--bg2);box-shadow:0 1px 3px var(--shadow);transition:left .2s}
+.sw:checked{background:var(--sage)}
+.sw:checked::after{left:21px}
+.sw:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--panel);border-radius:12px;padding:4px}
+.seg button{border:0;border-radius:9px;background:transparent;min-height:40px;font-weight:700}
+.seg button.on{background:var(--bg2);box-shadow:0 1px 3px var(--shadow)}
+.set .danger{color:var(--coral)}
+.set .ver{text-align:center;color:var(--mute);font-size:13px;margin-top:10px}
+.set .credits{font-size:14px;color:var(--mute);display:grid;gap:8px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ecbf52"/><circle cx="12" cy="11.2" r="8.8" fill="#f7da86"/><path d="M12 6.5v9M9.5 8.5h3.6a1.8 1.8 0 0 1 0 3.6H10.8a1.8 1.8 0 0 0 0 3.6h3.7" stroke="#8a5d0b" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="unlock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="skip" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="appicon" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#0f3d2e"/>
+<g transform="translate(-12,57)">
+<g fill="none" stroke="#f5c542" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M305 230 L322 140 L362 186 L405 118 L448 186 L488 140 L505 230 Z" fill="#f5c542" stroke-width="22"/>
+  <g stroke-width="40"><path d="M365 262 V790"/><path d="M445 262 V790"/></g>
+  <g stroke-width="26"><path d="M365 310 H445 M365 380 H445 M365 450 H445 M365 520 H445 M365 590 H445 M365 660 H445 M365 730 H445"/></g>
+  <g stroke-width="60">
+    <path d="M145 670 V410 H195 A75 75 0 0 1 195 560 H145 M205 560 L275 670"/>
+    <path d="M675.1 456.4 A85 130 0 1 0 675.1 623.6"/>
+    <path d="M774 410 V670 M904 410 V670 M774 540 H904"/>
+  </g>
+</g></g></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
+<div id="load">Loading word list…</div>
+<div class="wrap" id="app" hidden>
+  <main class="game">
+    <div class="top">
+      <div class="mark" aria-label="Poor to Rich"><svg class="appi" aria-hidden="true"><use href="#appicon"/></svg><i>P</i><i>O</i><i>O</i><i>R</i><b>→</b><i class="g">R</i><i class="g">I</i><i class="g">C</i><i class="g">H</i></div>
+      <div class="pills">
+        <div class="pill"><svg class="c"><use href="#coin"/></svg><span id="coins">0</span><small>coins</small></div>
+        <button class="pill gear" id="setBtn" aria-label="Settings"><svg class="i"><use href="#gear"/></svg></button>
+      </div>
+    </div>
+    <div class="lvl"><h1 id="title">Level 1</h1><span id="tier">Stage 1: Broke</span></div>
+    <div class="goalcard" id="goalcard"><p>Goal<small id="goalSub">Change one letter at a time</small></p><div class="row goal" id="goal"></div></div>
+    <div class="ladder" id="ladder" aria-label="Words played so far"></div>
+    <div class="row cur" id="cur"></div>
+    <div class="stat" id="stat"><span>Moves <b id="moves">0</b></span><span>Par <b id="par">0</b><button class="info" id="parInfo" aria-label="What is par?">i</button></span></div>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="grow"></div>
+    <input id="kin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type a letter">
+    <div class="help" id="help">
+      <button id="hUndo"><svg class="i"><use href="#undo"/></svg>Undo<span class="p" id="uCost"></span></button>
+      <button id="hRev"><svg class="i"><use href="#eye"/></svg>Spot<span class="p"><svg class="c"><use href="#coin"/></svg>15</span></button>
+      <button id="hHint"><svg class="i"><use href="#bulb"/></svg>Hint<span class="p"><svg class="c"><use href="#coin"/></svg>25</span></button>
+      <button id="hUnl"><svg class="i"><use href="#unlock"/></svg>Unlock<span class="p"><svg class="c"><use href="#coin"/></svg>40</span></button>
+      <button id="hSkip"><svg class="i"><use href="#skip"/></svg>Skip<span class="p"><svg class="c"><use href="#coin"/></svg>50</span></button>
+    </div>
+    <div class="kb" id="kb"></div>
+    <div class="ad">Banner ad space</div>
+    <button class="adx" id="adX">× Remove ads</button>
+  </main>
+  <aside>
+    <section class="card">
+      <h2>Wallet</h2>
+      <div class="wallet">
+        <div><b id="wCoins">0</b><span>coins</span></div>
+        <div><b id="wUndos">0</b><span>saved undos, usable on any level</span></div>
+        <div><b id="wStreak">1</b><span>day streak</span></div>
+        <div><b id="wAds">10</b><span>coin ads left today</span></div>
+      </div>
+      <p><button class="btn" id="adBtn">Watch an ad for 10 coins</button></p>
+      <p><button class="btn ghost" id="shopNoAds">Remove banner ads · $3.99</button></p>
+      <p class="note">Prototype: ads are simulated, coin packs aren't included, Remove ads is a pretend purchase, and progress is saved in this browser only.</p>
+    </section>
+    <section class="card"><h2>Levels</h2><div id="levels"></div></section>
+    <section class="card">
+      <h2>How to play</h2>
+      <ol>
+        <li>Tap a letter tile, then a key, to change one letter. Every step must be a real word.</li>
+        <li>A letter that matches the goal in the same spot turns gold and locks.</li>
+        <li>No move limit. Par is the fewest moves possible; match it for a bonus. Undone moves still count.</li>
+        <li>You get 1 free undo the first time you play a level, plus every undo you've earned. Use as many as you have, but never on a move that locked a letter.</li>
+        <li>Stuck behind a locked letter? Unlock frees it, or Skip the level.</li>
+      </ol>
+      <p class="note">Rewards: 2 coins and 1 undo for solving a level, or 5 coins and 2 undos for matching par. Undos you earn are saved for later levels. Replaying a finished level gives no rewards.</p>
+      <p><button class="btn ghost" id="tutBtn">Play the tutorial again</button></p>
+    </section>
+  </aside>
+</div>
+<div id="tut" role="dialog" aria-live="polite"><p id="tutText"></p><div><button class="no" id="tutSkip">Skip tutorial</button><small id="tutNum"></small><button class="go" id="tutNext">Next</button></div></div>
+<div class="over" id="over"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+let LEVELS=[],TIERS=[];
+const PRICE={undo:10,rev:15,hint:25,unl:40,skip:50},STREAK=[5,5,10,10,15,15,25],ABC="abcdefghijklmnopqrstuvwxyz";
+const CHEER=["Well done!","Nicely solved!","Got there!","Solved!"],PERFECT=["Perfect route!","Flawless!","Brilliant!","Nailed it!"];
+const TUT=[
+  {el:"goalcard",text:"This is your goal. Turn HATE into LOVE by changing one letter at a time."},
+  {el:"cur",text:"Every step must be a real word. Tap the T.",wait:()=>G.sel===2},
+  {el:"kb",text:"Now type V. HATE becomes HAVE.",wait:()=>G.cur==="have"},
+  {el:"cur",text:"V is in the same spot as in LOVE, so it turned gold and locked, just like the E. Locked letters can't change."},
+  {el:"stat",text:"Par is 3: the fewest moves this puzzle can be solved in. There's no move limit, but matching par earns a bonus. Tap the i any time for a reminder."},
+  {el:"help",text:"Stuck? Helplines cost coins. The Undo button shows how many undos you have: 1 free on each new level, plus any you've earned."},
+  {el:"cur",text:"Your turn: change the A to O, then the H to L.",btn:"Let's go"}];
+const coin='<svg class="c"><use href="#coin"/></svg>',lockI='<svg class="i"><use href="#lock"/></svg>';
+const $=id=>document.getElementById(id);
+const touch=()=>matchMedia("(pointer:coarse)").matches;
+const ALL={},COM={};
+let S,G,T=null,msgT;
+const ds=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+const today=()=>ds(new Date());
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return ds(d)};
+const tierIdx=i=>TIERS.findIndex(t=>i>=t[1]&&i<=t[2]);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const save=()=>{try{localStorage.setItem("ptr3",JSON.stringify(S))}catch(e){}};
+const locked=(w,i,t,un)=>w[i]===t[i]&&!un.has(i);
+function nbrs(w,t,set,un){const o=[];for(let i=0;i<w.length;i++){if(locked(w,i,t,un))continue;for(const c of ABC){if(c===w[i])continue;const n=w.slice(0,i)+c+w.slice(i+1);if(set.has(n))o.push(n)}}return o}
+function bfs(s,t,set,un){const prev=new Map([[s,null]]),q=[s];for(let h=0;h<q.length;h++){const w=q[h];if(w===t)break;for(const n of nbrs(w,t,set,un))if(!prev.has(n)){prev.set(n,w);q.push(n)}}if(!prev.has(t))return null;const p=[];for(let w=t;w!==null;w=prev.get(w))p.unshift(w);return p}
+function msg(text,cls){const m=$("msg");m.textContent=text||"";m.className="msg"+(cls?" "+cls:"")}
+function toast(text){const t=$("toast");t.textContent=text;t.classList.add("on");clearTimeout(msgT);msgT=setTimeout(()=>t.classList.remove("on"),2600)}
+function newLevel(i,tut){const[s,t]=LEVELS[i];const p=bfs(s,t,COM[s.length],new Set());G={i,start:s,target:t,cur:s,par:p?p.length-1:0,moves:[],count:0,help:{},sel:null,un:new Set(),free:S.done[i]===undefined?1:0,used:0,rev:null,unlock:false,trap:false,won:false};S.lvl=i;save();T=tut?0:null;msg("");render()}
+function checkTrap(){G.trap=!bfs(G.cur,G.target,ALL[G.cur.length],G.un)}
+function pay(kind){const c=PRICE[kind];if(S.coins<c)return false;S.coins-=c;save();return true}
+function warnTrap(i,c,w){
+  const L=G.target[i].toUpperCase();
+  sheet(`<h3>Careful!</h3><p><b>${w.toUpperCase()}</b> would lock the <b>${L}</b>, and from there there's no way to reach <b>${G.target.toUpperCase()}</b>.</p><p>A move that locks a letter can't be undone.</p><button class="btn" id="wNo">Choose another letter</button><button class="btn ghost" id="wYes">Play it anyway</button>`);
+  $("wNo").onclick=()=>{close();msg("Try a different letter or tile.")};
+  $("wYes").onclick=()=>{close();play(i,c,true)}
+}
+function play(i,c,ok){
+  if(G.won)return;
+  if(G.sel===null){msg("Tap a letter tile first.","err");return}
+  const w=G.cur.slice(0,i)+c+G.cur.slice(i+1);
+  if(w===G.cur)return;
+  if(!ALL[w.length].has(w)){msg(w.toUpperCase()+" isn't in the word list.","err");const r=$("cur");r.classList.remove("shake");void r.offsetWidth;r.classList.add("shake");return}
+  const lk=w[i]===G.target[i];
+  if(lk&&!ok&&w!==G.target){const un=new Set(G.un);un.delete(i);if(!bfs(w,G.target,ALL[w.length],un)){warnTrap(i,c,w);return}}
+  G.moves.push({w,lk});G.count++;G.cur=w;G.un.delete(i);G.sel=null;G.rev=null;
+  if(w===G.target){win();return}
+  checkTrap();
+  if(G.trap)msg("Trapped: there's no route from "+w.toUpperCase()+" to "+G.target.toUpperCase()+"."+(lk?" That move locked a letter, so use Unlock or Skip.":" Try Undo."),"trap");
+  else msg(lk?"Locked in!":"");
+  const free=[...G.cur].map((_,k)=>k).filter(k=>!locked(G.cur,k,G.target,G.un));
+  if(free.length===1)G.sel=free[0];
+  render()
+}
+function undo(){
+  if(G.won)return;
+  if(!G.moves.length){msg("Nothing to undo yet.","err");return}
+  if(G.moves.at(-1).lk){msg("That move locked a letter, so it can't be undone. Unlock can free it.","err");return}
+  if(G.free>0)G.free--;else if(S.undos>0)S.undos--;else if(!pay("undo")){offer("undo");return}
+  G.moves.pop();G.cur=G.moves.length?G.moves.at(-1).w:G.start;G.sel=null;checkTrap();msg("Move undone.");save();render()
+}
+const PARS={};function parOf(i){if(!(i in PARS)){const[s,t]=LEVELS[i];const p=bfs(s,t,COM[s.length],new Set());PARS[i]=p?p.length-1:0}return PARS[i]}
+function helpKey(){return G.cur+"|"+[...G.un].sort().join(",")}
+function bestNext(){const p=bfs(G.cur,G.target,COM[G.cur.length],G.un);return p&&p.length>1?p[1]:null}
+function reveal(free){
+  const nx=bestNext();
+  if(!nx){msg("No common-word route from here. Try Unlock or Skip.","err");return}
+  const key=helpKey();
+  const h=G.help[key]||(G.help[key]={});
+  if(!free&&!h.spot&&!h.hint&&!pay("rev")){offer("rev");return}
+  h.spot=true;save();
+  const k=[...nx].findIndex((ch,j)=>ch!==G.cur[j]);G.rev=k;G.sel=k;msg("Change this letter next.");render()
+}
+function hint(free){
+  const nx=bestNext();
+  if(!nx){msg("No common-word route from here. Try Unlock or Skip.","err");return}
+  const key=helpKey();
+  const h=G.help[key]||(G.help[key]={});
+  if(!free&&!h.hint&&!pay("hint")){offer("hint");return}
+  h.hint=true;
+  if(free)S.hintAd=G.i;save();msg("Try "+nx.toUpperCase()+" next.");render()
+}
+function unlockStart(){
+  if(![...G.cur].some((_,k)=>locked(G.cur,k,G.target,G.un))){msg("No letters are locked yet.","err");return}
+  if(S.coins<PRICE.unl){offer("unl");return}
+  G.unlock=!G.unlock;G.sel=null;msg(G.unlock?"Tap a gold tile to unlock it for 40 coins.":"");render()
+}
+function skip(){
+  if(G.won)return;
+  if(!pay("skip")){offer("skip");return}
+  S.done[G.i]=S.done[G.i]||"skip";save();toast("Level skipped");next()
+}
+function next(){if(G.i===LEVELS.length-1){toast("That's every level!");return}newLevel(G.i+1)}
+function win(){
+  if(T!==null){S.tutDone=true;T=null}
+  $("kin").blur();
+  G.won=true;const mv=G.count,best=mv<=G.par;
+  const prev=S.done[G.i],replay=prev!==undefined;
+  const coins=replay?0:best?5:2,und=replay?0:best?2:1;S.coins+=coins;S.undos+=und;if(typeof prev!=="number"||mv<prev)S.done[G.i]=mv;save();render();
+  const tiles=`<div class="row" style="grid-template-columns:repeat(${G.target.length},auto)">${[...G.target].map(c=>`<span class="t">${c}</span>`).join("")}</div>`;
+  const line=best?`You solved it in ${mv} moves. That's par${replay?"":", so you get the bonus"}.`:`You solved it in ${mv} moves. Par is ${G.par}.`;
+  const tip=replay?`This level was already ${prev==="skip"?"skipped":"finished"}, so replays don't give coins or undos.`:best?`You now have ${S.undos} saved undo${S.undos===1?"":"s"}, ready for any level.`:`Match par next time for 5 coins and 2 undos.`;
+  sheet(`<h3>${pick(best?PERFECT:CHEER)}</h3>${tiles}<p>${line}</p>${replay?"":`<div class="reward"><span>${coin}+${coins} coins</span><span><svg class="i"><use href="#undo"/></svg>+${und} undo${und>1?"s":""}</span></div>`}<p>${tip}</p><button class="btn" id="nx">${G.i<LEVELS.length-1?"Next level":"Close"}</button>`);
+  $("nx").onclick=()=>{close();next()}
+}
+function adAllowed(){if(S.adDay!==today()){S.adDay=today();S.ads=0}return S.ads<10}
+let adBusy=false;
+function watchAd(after){
+  if(adBusy)return;adBusy=true;
+  sheet(`<h3>Ad playing…</h3><p>Prototype stand-in for a rewarded video.</p><p id="cd">3</p>`);
+  let n=3;const t=setInterval(()=>{n--;const el=$("cd");if(el)el.textContent=n;if(n<=0){clearInterval(t);close();adBusy=false;after()}},700)
+}
+function coinAd(){if(!adAllowed()){toast("No coin ads left today (10 max)");return}watchAd(()=>{if(!adAllowed()){toast("No coin ads left today (10 max)");return}S.ads++;S.coins+=10;save();render();toast("+10 coins")})}
+function offer(kind){
+  const names={undo:"Undo",rev:"Spot",hint:"Hint",unl:"Unlock",skip:"Skip"};
+  const direct=kind==="undo"||kind==="rev"||(kind==="hint"&&G.i-(S.hintAd??-99)>=5);
+  sheet(`<h3>Not enough coins</h3><p>${names[kind]} costs ${PRICE[kind]} coins. You have ${S.coins}.</p>${direct?`<button class="btn" id="o1">Watch an ad for a free ${names[kind]}</button>`:""}${adAllowed()?`<button class="btn ghost" id="o2">Watch an ad for 10 coins</button>`:`<p>No coin ads left today. More tomorrow.</p>`}<button class="btn ghost" id="o3">Not now</button>`);
+  if(direct)$("o1").onclick=()=>{close();watchAd(()=>{if(kind==="undo"){G.free++;undo()}else if(kind==="rev")reveal(true);else hint(true)})};
+  if($("o2"))$("o2").onclick=()=>{close();coinAd()};$("o3").onclick=close
+}
+function sheet(h,cls){$("sheet").innerHTML=h;$("sheet").className="sheet"+(cls?" "+cls:"");$("over").classList.add("on")}
+function close(){$("over").classList.remove("on")}
+function parInfo(){
+  sheet(`<h3>What is par?</h3><p>Par is the fewest moves this puzzle can be solved in. On this level it's ${G.par}.</p><p>There's no move limit, so take as many moves as you need. Matching par earns a bonus: <b>5 coins and 2 undos</b> instead of 2 coins and 1 undo.</p><p>Undone moves still count as moves.</p><button class="btn" id="ok">Got it</button>`);
+  $("ok").onclick=close
+}
+function applyTheme(){const r=document.documentElement;if(S.theme==="system")delete r.dataset.theme;else r.dataset.theme=S.theme}
+const LI=(id,title,sub,right)=>`<button class="li" id="${id}"><span>${title}${sub?`<small>${sub}</small>`:""}</span>${right||'<svg class="i"><use href="#chev"/></svg>'}</button>`;
+const SW=(id,title,sub,on)=>`<label class="li" for="${id}"><span>${title}${sub?`<small>${sub}</small>`:""}</span><input type="checkbox" role="switch" class="sw" id="${id}" ${on?"checked":""}></label>`;
+function removeAds(back){
+  sheet(`<h3>Remove banner ads</h3><p>One payment of <b>$3.99</b> removes the banner under the keyboard for good.</p><p>Ads you choose to watch for coins or a free helpline stay, so you can still earn coins.</p><p class="note">Bought on another phone? Use Restore purchases with the same Apple ID or Google account.</p><button class="btn" id="raBuy">Buy for $3.99</button><button class="btn ghost" id="raRes">Restore purchases</button><button class="btn ghost" id="raNo">Not now</button>`,back?"set":"");
+  $("raBuy").onclick=()=>{S.noAds=true;save();render();back?back():close();toast("Prototype: pretend purchase. Banner ads removed")};
+  $("raRes").onclick=()=>toast("Prototype: no purchases to restore");
+  $("raNo").onclick=()=>back?back():close()
+}
+function settings(){
+  sheet(`<h3>Settings</h3>
+  <h4>Game</h4>${SW("sSound","Sound effects","",S.sound)}${SW("sHap","Vibration","Buzz when a letter locks",S.haptics)}${SW("sNote","Daily reminder","A nudge to keep your streak",S.notify)}
+  <h4>Appearance</h4><div class="seg" id="sTheme">${["system","light","dark"].map(t=>`<button data-t="${t}" class="${S.theme===t?"on":""}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div>
+  <h4>Help</h4>${LI("sHow","How to play","")}${LI("sTut","Play the tutorial again","")}${LI("sMail","Contact support","support@example.com")}
+  <h4>Purchases and privacy</h4>${LI("sNoAds","Banner ads",S.noAds?"Removed":"Remove for $3.99, one time")}${LI("sRestore","Restore purchases","Get back Remove ads on a new phone")}${S.adult===false?LI("sStats","Share usage stats","Off for players under 18","<span class=\"mute\">Off</span>"):SW("sStats","Share usage stats","Anonymous stats that help us balance levels",S.stats)}${LI("sAds","Ad privacy choices","Change your ad consent")}${LI("sPriv","Privacy policy","")}${LI("sTerms","Terms of use","")}
+  <h4>About</h4>${LI("sAck","Acknowledgements","Word list credits")}${LI("sReset",'<span class="danger">Reset progress</span>',"Start again from level 1")}
+  <p class="ver">Poor to Rich prototype 0.6</p><button class="btn" id="sDone">Done</button>`,"set");
+  const bind=(id,k)=>$(id).onchange=e=>{S[k]=e.target.checked;save();toast("Prototype: saved, but there's no "+({sound:"sound",haptics:"vibration",notify:"reminder"}[k])+" here yet")};
+  bind("sSound","sound");bind("sHap","haptics");bind("sNote","notify");
+  $("sTheme").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;S.theme=b.dataset.t;save();applyTheme();settings()};
+  $("sHow").onclick=()=>{close();document.querySelector("aside .card:last-child").scrollIntoView({behavior:"smooth"})};
+  $("sTut").onclick=()=>{close();newLevel(0,true);scrollTo({top:0,behavior:"smooth"})};
+  $("sNoAds").onclick=()=>{if(!S.noAds)removeAds(settings)};if(S.adult===false)$("sStats").onclick=()=>toast("Usage stats stay off for players under 18");else $("sStats").onchange=e=>{S.stats=e.target.checked;save();toast(S.stats?"Usage stats on":"Usage stats off")};
+  $("sRestore").onclick=()=>{toast(S.noAds?"Remove ads is already active":"Prototype: no purchases to restore")};
+  for(const id of ["sMail","sAds","sPriv","sTerms"])$(id).onclick=()=>toast("In the real app this opens "+$(id).querySelector("span").firstChild.textContent.toLowerCase());
+  $("sAck").onclick=()=>{sheet(`<h3>Acknowledgements</h3><div class="credits"><p>Word list from SCOWL / the English Speller Database. Copyright 2000-2026 by Kevin Atkinson, used under its permissive licence.</p><p>Offensive-word filter based on the List of Dirty, Naughty, Obscene, and Otherwise Bad Words, licensed CC BY 4.0.</p></div><button class="btn" id="back">Back</button>`,"set");$("back").onclick=settings};
+  $("sReset").onclick=()=>{sheet(`<h3>Reset progress?</h3><p>This clears your levels, coins and undos and starts again from level 1. It can't be undone. Remove ads stays bought.</p><button class="btn ghost danger" id="rYes">Yes, reset</button><button class="btn" id="rNo">Keep my progress</button>`,"set");
+    $("rNo").onclick=settings;$("rYes").onclick=()=>{const th=S.theme,na=S.noAds,st=S.stats,ad=S.adult;S={lvl:0,done:{},coins:100,undos:0,ads:0,adDay:today(),streak:1,streakDay:today(),hintAd:-99,tutDone:false,theme:th,sound:true,haptics:true,notify:false,noAds:na,stats:st,adult:ad};save();close();newLevel(0,true);toast("Progress reset")}};
+  $("sDone").onclick=close
+}
+function tut(){
+  document.querySelectorAll(".spot").forEach(e=>e.classList.remove("spot"));
+  const b=$("tut");
+  if(T!==null&&T<TUT.length&&TUT[T].wait&&TUT[T].wait())T++;
+  if(T!==null&&T>0&&T<3&&G.cur!=="hate"&&G.cur!=="have")T=null;
+  if(T===null||T>=TUT.length){b.classList.remove("on");if(T!==null){T=null;S.tutDone=true;save()}return}
+  const st=TUT[T],el=$(st.el).offsetParent?$(st.el):$("cur");el.classList.add("spot");
+  $("tutText").textContent=st.text;$("tutNum").textContent=(T+1)+" of "+TUT.length;
+  $("tutNext").hidden=!!st.wait;$("tutNext").textContent=st.btn||"Next";
+  b.classList.add("on");
+  const r=el.getBoundingClientRect(),h=b.offsetHeight,vw=document.documentElement.clientWidth;
+  const below=r.bottom+12+h<innerHeight;
+  b.style.top=(below?r.bottom+12:Math.max(8,r.top-h-12))+"px";
+  b.style.left=Math.max(16,Math.min(vw-b.offsetWidth-16,r.left+r.width/2-b.offsetWidth/2))+"px"
+}
+function render(){
+  const n=G.cur.length,t=G.target,ti=tierIdx(G.i);
+  document.documentElement.style.setProperty("--n",n);
+  $("title").textContent="Level "+(G.i+1);$("tier").textContent="Stage "+(ti+1)+": "+TIERS[ti][0];
+  $("goalSub").textContent="Turn "+G.start.toUpperCase()+" into this word";
+  $("goal").style.gridTemplateColumns=`repeat(${n},auto)`;$("goal").innerHTML=[...t].map(c=>`<span class="t">${c}</span>`).join("");
+  const hist=[G.start,...G.moves.map(m=>m.w)].slice(0,-1);
+  $("ladder").innerHTML=hist.length?hist.map(w=>`<span class="w">${[...w].map((c,j)=>`<span class="t ${c===t[j]?"l":""}">${c}</span>`).join("")}</span><span class="ar">→</span>`).join(""):`<div class="empty">Your words will line up here as you play.</div>`;
+  $("ladder").scrollLeft=1e6;
+  const cur=$("cur");cur.className="row cur"+(G.unlock?" unlock":"")+(G.won?" win":"");
+  cur.style.gridTemplateColumns=`repeat(${n},auto)`;
+  cur.innerHTML=[...G.cur].map((c,j)=>{const lk=locked(G.cur,j,t,G.un);return `<button class="t ${lk?"l ":""}${G.un.has(j)?"u ":""}${G.sel===j?"sel ":""}${G.rev===j?"rev":""}" data-i="${j}" aria-label="${c}${lk?", locked":""}">${c}${lk?lockI:""}</button>`}).join("");
+  $("moves").textContent=G.count;$("par").textContent=G.par;
+  const uc=G.free+S.undos;
+  $("uCost").className="p"+(uc>0?" free":"");
+  $("uCost").innerHTML=uc>0?uc+" left":coin+PRICE.undo;
+  $("hUndo").setAttribute("aria-label",uc>0?"Undo, "+uc+" left":"Undo, costs "+PRICE.undo+" coins");
+  $("coins").textContent=S.coins;
+  $("wCoins").textContent=S.coins;$("wUndos").textContent=S.undos;$("wStreak").textContent=S.streak;
+  adAllowed();$("wAds").textContent=10-S.ads;document.body.classList.toggle("noads",!!S.noAds);$("shopNoAds").disabled=!!S.noAds;$("shopNoAds").textContent=S.noAds?"Banner ads removed":"Remove banner ads · $3.99";$("adBtn").disabled=S.ads>=10;
+  const open=Math.max(0,...Object.keys(S.done).map(k=>+k+1));
+  $("levels").innerHTML=TIERS.map(([nm,a,b],k)=>`<details ${k===ti?"open":""}><summary class="tier">Stage ${k+1}: ${nm} <small>(levels ${a+1}–${b+1}, ${LEVELS[a][0].length} letters)</small></summary><div class="lv">${LEVELS.slice(a,b+1).map((L,j)=>{const i=a+j,d=S.done[i];return `<button data-l="${i}" class="${i===G.i?"on":""}" ${i>open&&i!==G.i?"disabled":""}>${i+1}<small>${d==="skip"?"skipped":typeof d==="number"?d+" moves"+(d<=parOf(i)?" ⭐":""):"&nbsp;"}</small></button>`}).join("")}</div></details>`).join("");
+  tut()
+}
+function start(data){
+  let saved={};try{saved=JSON.parse(localStorage.getItem("ptr3")||"null");
+    if(!saved){const old=JSON.parse(localStorage.getItem("ptr2")||"{}");saved={};for(const k of ["coins","undos","ads","adDay","streak","streakDay","tutDone","theme","sound","haptics","notify"])if(k in old)saved[k]=old[k]}}catch(e){saved={}}
+  S=Object.assign({lvl:0,done:{},coins:100,undos:0,ads:0,adDay:"",streak:0,streakDay:"",hintAd:-99,tutDone:false,theme:"system",sound:true,haptics:true,notify:false,noAds:false,stats:false},saved,data&&data.S||{});
+  applyTheme();
+  if(S.streakDay!==today()){S.streak=S.streakDay===yesterday()?S.streak+1:1;S.streakDay=today();const r=STREAK[(S.streak-1)%7];S.coins+=r;setTimeout(()=>toast("Day "+S.streak+" streak: +"+r+" coins"),400)}
+  $("kb").innerHTML=["qwertyuiop","asdfghjkl","zxcvbnm"].map(r=>`<div>${[...r].map(c=>`<button data-k="${c}" aria-label="${c}">${c}</button>`).join("")}</div>`).join("");
+  $("kb").onclick=e=>{const b=e.target.closest("[data-k]");if(b&&G.sel!==null)play(G.sel,b.dataset.k);else if(b)msg("Tap a letter tile first.","err")};
+  $("cur").onclick=e=>{const b=e.target.closest("[data-i]");if(!b||G.won)return;const j=+b.dataset.i;
+    if(G.unlock){if(!locked(G.cur,j,G.target,G.un)){msg("Pick a gold tile.","err");return}if(!pay("unl")){offer("unl");return}G.un.add(j);G.unlock=false;G.sel=j;checkTrap();msg("Unlocked. Change that letter now.");render();return}
+    if(locked(G.cur,j,G.target,G.un)){msg("That letter is locked. Use Unlock to change it.","err");return}
+    const nFree=[...G.cur].filter((_,k)=>!locked(G.cur,k,G.target,G.un)).length;
+    G.sel=G.sel===j&&nFree>1?null:j;
+    if(touch()){if(G.sel!==null)$("kin").focus({preventScroll:true});else $("kin").blur()}
+    render()};
+  $("cur").addEventListener("pointerdown",e=>{if(document.activeElement===$("kin"))e.preventDefault()});
+  $("kin").addEventListener("input",e=>{const v=(e.target.value||"").toLowerCase().replace(/[^a-z]/g,"");e.target.value="";if(!v)return;if(G.sel!==null)play(G.sel,v.slice(-1));else msg("Tap a letter tile first.","err")});
+  $("hUndo").onclick=undo;$("hRev").onclick=()=>reveal(false);$("hHint").onclick=()=>hint(false);$("hUnl").onclick=unlockStart;$("hSkip").onclick=skip;$("adBtn").onclick=coinAd;$("adX").onclick=()=>removeAds();$("shopNoAds").onclick=()=>removeAds();
+  $("levels").onclick=e=>{const b=e.target.closest("[data-l]");if(b&&!b.disabled)newLevel(+b.dataset.l)};
+  $("over").onclick=e=>{if(e.target.id==="over"&&!G.won)close()};
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("over").classList.contains("on")&&!G.won)close()});
+  $("setBtn").onclick=settings;$("parInfo").onclick=parInfo;
+  $("tutNext").onclick=()=>{T++;render()};
+  $("tutSkip").onclick=()=>{T=TUT.length;render()};
+  $("tutBtn").onclick=()=>{newLevel(0,true);scrollTo({top:0,behavior:"smooth"})};
+  addEventListener("resize",()=>T!==null&&tut());
+  addEventListener("scroll",()=>T!==null&&tut(),{passive:true});
+  document.addEventListener("keydown",e=>{if(e.target.id==="kin"||$("over").classList.contains("on")||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();
+    if(/^[a-z]$/.test(k)){if(G.sel!==null)play(G.sel,k);else msg("Tap a letter tile first.","err")}
+    else if(k==="arrowleft"||k==="arrowright"){const free=[...G.cur].map((_,j)=>j).filter(j=>!locked(G.cur,j,G.target,G.un));if(!free.length)return;const p=free.indexOf(G.sel);G.sel=free[(p+(k==="arrowleft"?-1:1)+free.length)%free.length];render();e.preventDefault()}
+    else if(k==="escape"){G.sel=null;G.unlock=false;render()}});
+  window.claude?.hot?.snapshot?.(()=>({S}));
+  $("load").hidden=true;$("app").hidden=false;
+  const go=()=>{const first=!S.tutDone;newLevel(first?0:Math.min(S.lvl||0,LEVELS.length-1),first)};
+  if(S.adult===undefined)welcome(go);else go()
+}
+function welcome(go){
+  const y=new Date().getFullYear();
+  sheet(`<h3>Welcome to Poor to Rich</h3><p>What year were you born?</p><select id="wYear" class="sel" aria-label="Year you were born"><option value="">Choose a year</option>${Array.from({length:100},(_,k)=>`<option>${y-k}</option>`).join("")}</select><p class="err" id="wErr" hidden>Choose a year first.</p><button class="btn" id="wGo">Continue</button>`);
+  $("wYear").onchange=()=>{$("wErr").hidden=true};
+  $("wGo").onclick=()=>{const v=+$("wYear").value;if(!v){$("wErr").hidden=false;return}
+    S.adult=y-v>18;S.stats=false;save();
+    if(!S.adult){close();go();return}
+    sheet(`<h3>Help us improve the game?</h3><p class="note">In the real app, the ad consent form (UK/EU) and the iOS tracking prompt come first.</p><p>Share anonymous usage stats, like which levels people get stuck on? No ads use them. You can change this in Settings.</p><div class="row2"><button class="btn ghost" id="stNo">No thanks</button><button class="btn ghost" id="stYes">Yes, share</button></div>`);
+    const done=v=>{S.stats=v;save();close();go()};
+    $("stNo").onclick=()=>done(false);$("stYes").onclick=()=>done(true)}
+}
+Promise.all([fetch("words.json").then(r=>r.json()),fetch("levels.json").then(r=>r.json())]).then(([recs,lv])=>{
+  LEVELS=lv.levels.map(l=>[l[0],l[1]]);TIERS=lv.tiers.map(nm=>{const ix=lv.levels.map((l,i)=>l[2]===lv.tiers.indexOf(nm)?i:-1).filter(i=>i>=0);return [nm,ix[0],ix.at(-1)]});
+  for(const r of recs){const ok=w=>/^[a-z]+$/.test(w);const c=r.common.split(" ").filter(ok),o=r.other.split(" ").filter(ok);COM[r.len]=new Set(c);ALL[r.len]=new Set([...c,...o])}
+  window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})
+}).catch(()=>{$("load").textContent="Couldn't load the word list. Reload to try again."});
+}
+</script>
+</body>
+</html>

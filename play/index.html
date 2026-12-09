@@ -219,7 +219,7 @@ ol li{margin:4px 0}
       <h2>Wallet</h2>
       <div class="wallet">
         <div><b id="wCoins">0</b><span>coins</span></div>
-        <div><b id="wUndos">0</b><span>saved undos, usable on any level</span></div>
+        <div><b id="wUndos">0</b><span id="wUndoL">undos</span></div>
         <div><b id="wStreak">1</b><span>day streak</span></div>
         <div><b id="wAds">10</b><span>coin ads left today</span></div>
       </div>
@@ -234,10 +234,10 @@ ol li{margin:4px 0}
         <li>Tap a letter tile, then a key, to change one letter. Every step must be a real word.</li>
         <li>A letter that matches the goal in the same spot turns gold and locks.</li>
         <li>No move limit. Par is the fewest moves possible; match it for a bonus. Undone moves still count.</li>
-        <li>You get 1 free undo the first time you play a level, plus every undo you've earned. Use as many as you have, but never on a move that locked a letter.</li>
+        <li>Undo uses the undos you've earned (level 1 gives you 1 free to start). Earn 1 by matching par, and every 5th level gives 1 more just for finishing. With none left, Undo costs coins. It never works on a move that locked a letter.</li>
         <li>Stuck behind a locked letter? Unlock frees it, or Skip the level.</li>
       </ol>
-      <p class="note">Rewards: 2 coins for solving a level, or 5 coins and an undo for matching par (2 undos on every 5th level). Undos you earn are saved for later levels. Replaying a finished level gives no rewards.</p>
+      <p class="note">Rewards: 2 coins for solving a level, or 5 coins and an undo for matching par, and a star ⭐. Every 5th level gives 1 more undo just for finishing. Undos you earn are saved for later levels. Replaying a finished level earns nothing except its star, if you match par.</p>
       <p><button class="btn ghost" id="tutBtn">Play the tutorial again</button></p>
     </section>
   </aside>
@@ -251,18 +251,19 @@ let LEVELS=[],TIERS=[];
 const PRICE={undo:10,rev:15,hint:25,unl:40,skip:50},STREAK=[5,5,10,10,15,15,25],ABC="abcdefghijklmnopqrstuvwxyz";
 const CHEER=["Well done!","Nicely solved!","Got there!","Solved!"],PERFECT=["Perfect route!","Flawless!","Brilliant!","Nailed it!"];
 const TUT=[
-  {el:"goalcard",text:"This is your goal. Turn HATE into LOVE by changing one letter at a time."},
-  {el:"cur",text:"Every step must be a real word. Tap the T.",wait:()=>G.sel===2},
-  {el:"kb",text:"Now type V. HATE becomes HAVE.",wait:()=>G.cur==="have"},
-  {el:"cur",text:"V is in the same spot as in LOVE, so it turned gold and locked, just like the E. Locked letters can't change."},
-  {el:"stat",text:"Par is 3: the fewest moves this puzzle can be solved in. There's no move limit, but matching par earns a bonus. Tap the i any time for a reminder."},
-  {el:"help",text:"Stuck? Helplines cost coins. The Undo button shows how many undos you have: 1 free on each new level, plus any you've earned."},
-  {el:"cur",text:"Your turn: change the A to O, then the H to L.",btn:"Let's go"}];
+  {el:"cur",text:"Turn HATE into LOVE, one letter at a time. Every step must be a real word. Tap the T.",wait:()=>G.sel===2},
+  {el:"kb",text:"Type V. It matches LOVE, so it turns gold and locks.",wait:()=>G.cur==="have"},
+  {el:"cur",text:"Now finish it: A → O, then H → L.",btn:"Let's go"}];
+// One-time tips, each shown the first time its thing appears (S.tips remembers them).
+const TIPS={
+  par:{el:"stat",text:"Par is the fewest moves possible. Match it for 5 coins and an undo. Tap the i any time for a reminder.",when:()=>true},
+  help:{el:"help",text:"Stuck? Spot shows which tile to change and Hint shows the next word. They cost coins.",when:()=>G.i>=1},
+  undo:{el:"hUndo",text:"Made a mistake? Undo takes back your last move. Earn more undos by matching par.",when:()=>G.moves.length>0&&!G.moves.at(-1).lk}};
 const coin='<svg class="c"><use href="#coin"/></svg>',lockI='<svg class="i"><use href="#lock"/></svg>';
 const $=id=>document.getElementById(id);
 const touch=()=>matchMedia("(pointer:coarse)").matches;
 const ALL={},COM={},SHOW={};
-let S,G,T=null,msgT;
+let S,G,T=null,TIP=null,msgT;
 const ds=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
 const today=()=>ds(new Date());
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return ds(d)};
@@ -274,7 +275,7 @@ function nbrs(w,t,set,un){const o=[];for(let i=0;i<w.length;i++){if(locked(w,i,t
 function bfs(s,t,set,un){const prev=new Map([[s,null]]),q=[s];for(let h=0;h<q.length;h++){const w=q[h];if(w===t)break;for(const n of nbrs(w,t,set,un))if(!prev.has(n)){prev.set(n,w);q.push(n)}}if(!prev.has(t))return null;const p=[];for(let w=t;w!==null;w=prev.get(w))p.unshift(w);return p}
 function msg(text,cls){const m=$("msg");m.textContent=text||"";m.className="msg"+(cls?" "+cls:"")}
 function toast(text){const t=$("toast");t.textContent=text;t.classList.add("on");clearTimeout(msgT);msgT=setTimeout(()=>t.classList.remove("on"),2600)}
-function newLevel(i,tut){const[s,t]=LEVELS[i];const p=bfs(s,t,COM[s.length],new Set());G={i,start:s,target:t,cur:s,par:p?p.length-1:0,moves:[],count:0,help:{},sel:null,un:new Set(),free:S.done[i]===undefined?1:0,used:0,rev:null,unlock:false,trap:false,won:false};S.lvl=i;save();T=tut?0:null;msg("");render()}
+function newLevel(i,tut){const[s,t]=LEVELS[i];const p=bfs(s,t,COM[s.length],new Set());G={i,start:s,target:t,cur:s,par:p?p.length-1:0,moves:[],count:0,help:{},sel:null,un:new Set(),free:i===0&&S.done[i]===undefined?1:0,used:0,rev:null,unlock:false,trap:false,won:false};S.lvl=i;save();T=tut?0:null;msg("");render()}
 function checkTrap(){G.trap=!bfs(G.cur,G.target,ALL[G.cur.length],G.un)}
 function pay(kind){const c=PRICE[kind];if(S.coins<c)return false;S.coins-=c;save();return true}
 function warnTrap(i,c,w){
@@ -345,10 +346,10 @@ function win(){
   $("kin").blur();
   G.won=true;const mv=G.count,best=mv<=G.par;
   const prev=S.done[G.i],replay=prev!==undefined;
-  const coins=replay?0:best?5:2,und=replay||!best?0:(G.i+1)%5===0?2:1;S.coins+=coins;S.undos+=und;if(typeof prev!=="number"||mv<prev)S.done[G.i]=mv;save();render();
+  const coins=replay?0:best?5:2,und=replay?0:(best?1:0)+((G.i+1)%5===0?1:0);S.coins+=coins;S.undos+=und;if(typeof prev!=="number"||mv<prev)S.done[G.i]=mv;save();render();
   const tiles=`<div class="row" style="grid-template-columns:repeat(${G.target.length},auto)">${[...G.target].map(c=>`<span class="t">${c}</span>`).join("")}</div>`;
-  const line=best?`You solved it in ${mv} moves. That's par${replay?"":", so you get the bonus"}.`:`You solved it in ${mv} moves. Par is ${G.par}.`;
-  const tip=replay?`This level was already ${prev==="skip"?"skipped":"finished"}, so replays don't give coins or undos.`:best?`You now have ${S.undos} saved undo${S.undos===1?"":"s"}, ready for any level.`:`Match par next time for 5 coins and an undo.`;
+  const line=best?`You solved it in ${mv} moves. That's par, so ${replay?"this level gets its star ⭐":"you get the bonus"}.`:`You solved it in ${mv} moves. Par is ${G.par}.`;
+  const tip=replay?`This level was already ${prev==="skip"?"skipped":"finished"}, so replays don't earn coins or undos${best?"":", but matching par still earns its star"}.`:und?`You now have ${S.undos} saved undo${S.undos===1?"":"s"}, ready for any level.`:`Match par next time for 5 coins and an undo.`;
   sheet(`<h3>${pick(best?PERFECT:CHEER)}</h3>${tiles}<p>${line}</p>${replay?"":`<div class="reward"><span>${coin}+${coins} coins</span>${und?`<span><svg class="i"><use href="#undo"/></svg>+${und} undo${und>1?"s":""}</span>`:""}</div>`}<p>${tip}</p><button class="btn" id="nx">${after(replay)===null?"Close":replay?"Back to level "+(after(true)+1):"Next level"}</button>`);
   $("nx").onclick=()=>{close();next(replay)}
 }
@@ -368,7 +369,7 @@ function offer(kind){
   if($("o2"))$("o2").onclick=()=>{close();coinAd()};$("o3").onclick=close
 }
 function sheet(h,cls){$("sheet").innerHTML=h;$("sheet").className="sheet"+(cls?" "+cls:"");$("over").classList.add("on")}
-function close(){$("over").classList.remove("on")}
+function close(){$("over").classList.remove("on");if(G)tut()}
 function parInfo(){
   sheet(`<h3>What is par?</h3><p>Par is the fewest moves this puzzle can be solved in. On this level it's ${G.par}.</p><p>There's no move limit, so take as many moves as you need. Matching par earns a bonus: <b>5 coins and an undo</b> instead of 2 coins.</p><p>Undone moves still count as moves.</p><button class="btn" id="ok">Got it</button>`);
   $("ok").onclick=close
@@ -394,23 +395,25 @@ function settings(){
   bind("sSound","sound");bind("sHap","haptics");bind("sNote","notify");
   $("sTheme").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;S.theme=b.dataset.t;save();applyTheme();settings()};
   $("sHow").onclick=()=>{close();document.querySelector("aside .card:last-child").scrollIntoView({behavior:"smooth"})};
-  $("sTut").onclick=()=>{close();newLevel(0,true);scrollTo({top:0,behavior:"smooth"})};
+  $("sTut").onclick=()=>{close();S.tips={};newLevel(0,true);scrollTo({top:0,behavior:"smooth"})};
   $("sNoAds").onclick=()=>{if(!S.noAds)removeAds(settings)};if(S.adult===false)$("sStats").onclick=()=>toast("Usage stats stay off for players under 18");else $("sStats").onchange=e=>{S.stats=e.target.checked;save();toast(S.stats?"Usage stats on":"Usage stats off")};
   $("sRestore").onclick=()=>{toast(S.noAds?"Remove ads is already active":"Prototype: no purchases to restore")};
   for(const id of ["sMail","sAds","sPriv","sTerms"])$(id).onclick=()=>toast("In the real app this opens "+$(id).querySelector("span").firstChild.textContent.toLowerCase());
   $("sAck").onclick=()=>{sheet(`<h3>Acknowledgements</h3><div class="credits"><p>Word list from SCOWL / the English Speller Database. Copyright 2000-2026 by Kevin Atkinson, used under its permissive licence.</p><p>Offensive-word filter based on the List of Dirty, Naughty, Obscene, and Otherwise Bad Words, licensed CC BY 4.0.</p></div><button class="btn" id="back">Back</button>`,"set");$("back").onclick=settings};
   $("sReset").onclick=()=>{sheet(`<h3>Reset progress?</h3><p>This clears your levels, coins and undos and starts again from level 1. It can't be undone. Remove ads stays bought.</p><button class="btn ghost danger" id="rYes">Yes, reset</button><button class="btn" id="rNo">Keep my progress</button>`,"set");
-    $("rNo").onclick=settings;$("rYes").onclick=()=>{const th=S.theme,na=S.noAds,st=S.stats,ad=S.adult;S={lvl:0,done:{},coins:100,undos:0,ads:0,adDay:today(),streak:1,streakDay:today(),hintAd:-99,tutDone:false,theme:th,sound:true,haptics:true,notify:false,noAds:na,stats:st,adult:ad};save();close();newLevel(0,true);toast("Progress reset")}};
+    $("rNo").onclick=settings;$("rYes").onclick=()=>{const th=S.theme,na=S.noAds,st=S.stats,ad=S.adult;S={lvl:0,done:{},coins:100,undos:0,ads:0,adDay:today(),streak:1,streakDay:today(),hintAd:-99,tutDone:false,tips:{},theme:th,sound:true,haptics:true,notify:false,noAds:na,stats:st,adult:ad};save();close();newLevel(0,true);toast("Progress reset")}};
   $("sDone").onclick=close
 }
 function tut(){
   document.querySelectorAll(".spot").forEach(e=>e.classList.remove("spot"));
   const b=$("tut");
   if(T!==null&&T<TUT.length&&TUT[T].wait&&TUT[T].wait())T++;
-  if(T!==null&&T>0&&T<3&&G.cur!=="hate"&&G.cur!=="have")T=null;
-  if(T===null||T>=TUT.length){b.classList.remove("on");if(T!==null){T=null;S.tutDone=true;save()}return}
-  const st=TUT[T],el=$(st.el).offsetParent?$(st.el):$("cur");el.classList.add("spot");
-  $("tutText").textContent=st.text;$("tutNum").textContent=(T+1)+" of "+TUT.length;
+  if(T!==null&&T>0&&T<2&&G.cur!=="hate"&&G.cur!=="have")T=null;
+  if(T!==null&&T>=TUT.length){T=null;S.tutDone=true;save()}
+  TIP=T===null&&!G.won&&!$("over").classList.contains("on")?Object.keys(TIPS).find(k=>!S.tips[k]&&TIPS[k].when())||null:null;
+  if(T===null&&!TIP){b.classList.remove("on");return}
+  const st=TIP?{...TIPS[TIP],btn:"Got it"}:TUT[T],el=$(st.el).offsetParent?$(st.el):$("cur");el.classList.add("spot");
+  $("tutText").textContent=st.text;$("tutNum").textContent=TIP?"":(T+1)+" of "+TUT.length;$("tutSkip").hidden=!!TIP;
   $("tutNext").hidden=!!st.wait;$("tutNext").textContent=st.btn||"Next";
   b.classList.add("on");
   const r=el.getBoundingClientRect(),h=b.offsetHeight,vw=document.documentElement.clientWidth;
@@ -436,7 +439,7 @@ function render(){
   $("uCost").innerHTML=uc>0?uc+" left":coin+PRICE.undo;
   $("hUndo").setAttribute("aria-label",uc>0?"Undo, "+uc+" left":"Undo, costs "+PRICE.undo+" coins");
   $("coins").textContent=S.coins;
-  $("wCoins").textContent=S.coins;$("wUndos").textContent=S.undos;$("wStreak").textContent=S.streak;
+  $("wCoins").textContent=S.coins;$("wUndos").textContent=S.undos;$("wUndoL").textContent=`saved undo${S.undos===1?"":"s"}, usable on any level`;$("wStreak").textContent=S.streak;
   adAllowed();$("wAds").textContent=10-S.ads;document.body.classList.toggle("noads",!!S.noAds);$("shopNoAds").disabled=!!S.noAds;$("shopNoAds").textContent=S.noAds?"Banner ads removed":"Remove banner ads · $3.99";$("adBtn").disabled=S.ads>=10;
   const open=Math.max(0,...Object.keys(S.done).map(k=>+k+1));
   $("levels").innerHTML=TIERS.map(([nm,a,b],k)=>`<details ${k===ti?"open":""}><summary class="tier">Stage ${k+1}: ${nm} <small>(levels ${a+1}–${b+1}, ${LEVELS[a][0].length} letters)</small></summary><div class="lv">${LEVELS.slice(a,b+1).map((L,j)=>{const i=a+j,d=S.done[i];return `<button data-l="${i}" class="${i===G.i?"on":""}" ${i>open&&i!==G.i?"disabled":""}>${i+1}<small>${d==="skip"?"skipped":typeof d==="number"?d+" moves"+(d<=parOf(i)?" ⭐":""):"&nbsp;"}</small></button>`}).join("")}</div></details>`).join("");
@@ -445,7 +448,7 @@ function render(){
 function start(data){
   let saved={};try{saved=JSON.parse(localStorage.getItem("ptr3")||"null");
     if(!saved){const old=JSON.parse(localStorage.getItem("ptr2")||"{}");saved={};for(const k of ["coins","undos","ads","adDay","streak","streakDay","tutDone","theme","sound","haptics","notify"])if(k in old)saved[k]=old[k]}}catch(e){saved={}}
-  S=Object.assign({lvl:0,done:{},coins:100,undos:0,ads:0,adDay:"",streak:0,streakDay:"",hintAd:-99,tutDone:false,theme:"system",sound:true,haptics:true,notify:false,noAds:false,stats:false},saved,data&&data.S||{});
+  S=Object.assign({lvl:0,done:{},coins:100,undos:0,ads:0,adDay:"",streak:0,streakDay:"",hintAd:-99,tutDone:false,tips:{},theme:"system",sound:true,haptics:true,notify:false,noAds:false,stats:false},saved,data&&data.S||{});
   applyTheme();
   if(S.streakDay!==today()){S.streak=S.streakDay===yesterday()?S.streak+1:1;S.streakDay=today();const r=STREAK[(S.streak-1)%7];S.coins+=r;setTimeout(()=>toast("Day "+S.streak+" streak: +"+r+" coins"),400)}
   $("kb").innerHTML=["qwertyuiop","asdfghjkl","zxcvbnm"].map(r=>`<div>${[...r].map(c=>`<button data-k="${c}" aria-label="${c}">${c}</button>`).join("")}</div>`).join("");
@@ -464,9 +467,9 @@ function start(data){
   $("over").onclick=e=>{if(e.target.id==="over"&&!G.won)close()};
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("over").classList.contains("on")&&!G.won)close()});
   $("setBtn").onclick=settings;$("parInfo").onclick=parInfo;
-  $("tutNext").onclick=()=>{T++;render()};
+  $("tutNext").onclick=()=>{if(TIP){S.tips[TIP]=1;save();TIP=null}else T++;render()};
   $("tutSkip").onclick=()=>{T=TUT.length;render()};
-  $("tutBtn").onclick=()=>{newLevel(0,true);scrollTo({top:0,behavior:"smooth"})};
+  $("tutBtn").onclick=()=>{S.tips={};newLevel(0,true);scrollTo({top:0,behavior:"smooth"})};
   addEventListener("resize",()=>T!==null&&tut());
   addEventListener("scroll",()=>T!==null&&tut(),{passive:true});
   document.addEventListener("keydown",e=>{if(e.target.id==="kin"||$("over").classList.contains("on")||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();

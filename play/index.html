@@ -237,7 +237,7 @@ ol li{margin:4px 0}
         <li>You get 1 free undo the first time you play a level, plus every undo you've earned. Use as many as you have, but never on a move that locked a letter.</li>
         <li>Stuck behind a locked letter? Unlock frees it, or Skip the level.</li>
       </ol>
-      <p class="note">Rewards: 2 coins and 1 undo for solving a level, or 5 coins and 2 undos for matching par. Undos you earn are saved for later levels. Replaying a finished level gives no rewards.</p>
+      <p class="note">Rewards: 2 coins for solving a level, or 5 coins and an undo for matching par (2 undos on every 5th level). Undos you earn are saved for later levels. Replaying a finished level gives no rewards.</p>
       <p><button class="btn ghost" id="tutBtn">Play the tutorial again</button></p>
     </section>
   </aside>
@@ -261,7 +261,7 @@ const TUT=[
 const coin='<svg class="c"><use href="#coin"/></svg>',lockI='<svg class="i"><use href="#lock"/></svg>';
 const $=id=>document.getElementById(id);
 const touch=()=>matchMedia("(pointer:coarse)").matches;
-const ALL={},COM={};
+const ALL={},COM={},SHOW={};
 let S,G,T=null,msgT;
 const ds=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
 const today=()=>ds(new Date());
@@ -309,10 +309,10 @@ function undo(){
 }
 const PARS={};function parOf(i){if(!(i in PARS)){const[s,t]=LEVELS[i];const p=bfs(s,t,COM[s.length],new Set());PARS[i]=p?p.length-1:0}return PARS[i]}
 function helpKey(){return G.cur+"|"+[...G.un].sort().join(",")}
-function bestNext(){const p=bfs(G.cur,G.target,COM[G.cur.length],G.un);return p&&p.length>1?p[1]:null}
+function bestNext(){const n=G.cur.length,p=bfs(G.cur,G.target,COM[n],G.un)||bfs(G.cur,G.target,SHOW[n],G.un);return p&&p.length>1?p[1]:null}
 function reveal(free){
   const nx=bestNext();
-  if(!nx){msg("No common-word route from here. Try Unlock or Skip.","err");return}
+  if(!nx){msg("No route from here. Try Unlock or Skip.","err");return}
   const key=helpKey();
   const h=G.help[key]||(G.help[key]={});
   if(!free&&!h.spot&&!h.hint&&!pay("rev")){offer("rev");return}
@@ -321,7 +321,7 @@ function reveal(free){
 }
 function hint(free){
   const nx=bestNext();
-  if(!nx){msg("No common-word route from here. Try Unlock or Skip.","err");return}
+  if(!nx){msg("No route from here. Try Unlock or Skip.","err");return}
   const key=helpKey();
   const h=G.help[key]||(G.help[key]={});
   if(!free&&!h.hint&&!pay("hint")){offer("hint");return}
@@ -336,20 +336,21 @@ function unlockStart(){
 function skip(){
   if(G.won)return;
   if(!pay("skip")){offer("skip");return}
-  S.done[G.i]=S.done[G.i]||"skip";save();toast("Level skipped");next()
+  const rp=S.done[G.i]!==undefined;S.done[G.i]=S.done[G.i]||"skip";save();toast("Level skipped");next(rp)
 }
-function next(){if(G.i===LEVELS.length-1){toast("That's every level!");return}newLevel(G.i+1)}
+function after(replay){const n=replay?Math.max(-1,...Object.keys(S.done).map(Number))+1:G.i+1;return n<LEVELS.length?n:null}
+function next(replay){const n=after(replay);if(n===null){toast("That's every level!");return}newLevel(n)}
 function win(){
   if(T!==null){S.tutDone=true;T=null}
   $("kin").blur();
   G.won=true;const mv=G.count,best=mv<=G.par;
   const prev=S.done[G.i],replay=prev!==undefined;
-  const coins=replay?0:best?5:2,und=replay?0:best?2:1;S.coins+=coins;S.undos+=und;if(typeof prev!=="number"||mv<prev)S.done[G.i]=mv;save();render();
+  const coins=replay?0:best?5:2,und=replay||!best?0:(G.i+1)%5===0?2:1;S.coins+=coins;S.undos+=und;if(typeof prev!=="number"||mv<prev)S.done[G.i]=mv;save();render();
   const tiles=`<div class="row" style="grid-template-columns:repeat(${G.target.length},auto)">${[...G.target].map(c=>`<span class="t">${c}</span>`).join("")}</div>`;
   const line=best?`You solved it in ${mv} moves. That's par${replay?"":", so you get the bonus"}.`:`You solved it in ${mv} moves. Par is ${G.par}.`;
-  const tip=replay?`This level was already ${prev==="skip"?"skipped":"finished"}, so replays don't give coins or undos.`:best?`You now have ${S.undos} saved undo${S.undos===1?"":"s"}, ready for any level.`:`Match par next time for 5 coins and 2 undos.`;
-  sheet(`<h3>${pick(best?PERFECT:CHEER)}</h3>${tiles}<p>${line}</p>${replay?"":`<div class="reward"><span>${coin}+${coins} coins</span><span><svg class="i"><use href="#undo"/></svg>+${und} undo${und>1?"s":""}</span></div>`}<p>${tip}</p><button class="btn" id="nx">${G.i<LEVELS.length-1?"Next level":"Close"}</button>`);
-  $("nx").onclick=()=>{close();next()}
+  const tip=replay?`This level was already ${prev==="skip"?"skipped":"finished"}, so replays don't give coins or undos.`:best?`You now have ${S.undos} saved undo${S.undos===1?"":"s"}, ready for any level.`:`Match par next time for 5 coins and an undo.`;
+  sheet(`<h3>${pick(best?PERFECT:CHEER)}</h3>${tiles}<p>${line}</p>${replay?"":`<div class="reward"><span>${coin}+${coins} coins</span>${und?`<span><svg class="i"><use href="#undo"/></svg>+${und} undo${und>1?"s":""}</span>`:""}</div>`}<p>${tip}</p><button class="btn" id="nx">${after(replay)===null?"Close":replay?"Back to level "+(after(true)+1):"Next level"}</button>`);
+  $("nx").onclick=()=>{close();next(replay)}
 }
 function adAllowed(){if(S.adDay!==today()){S.adDay=today();S.ads=0}return S.ads<10}
 let adBusy=false;
@@ -369,7 +370,7 @@ function offer(kind){
 function sheet(h,cls){$("sheet").innerHTML=h;$("sheet").className="sheet"+(cls?" "+cls:"");$("over").classList.add("on")}
 function close(){$("over").classList.remove("on")}
 function parInfo(){
-  sheet(`<h3>What is par?</h3><p>Par is the fewest moves this puzzle can be solved in. On this level it's ${G.par}.</p><p>There's no move limit, so take as many moves as you need. Matching par earns a bonus: <b>5 coins and 2 undos</b> instead of 2 coins and 1 undo.</p><p>Undone moves still count as moves.</p><button class="btn" id="ok">Got it</button>`);
+  sheet(`<h3>What is par?</h3><p>Par is the fewest moves this puzzle can be solved in. On this level it's ${G.par}.</p><p>There's no move limit, so take as many moves as you need. Matching par earns a bonus: <b>5 coins and an undo</b> instead of 2 coins.</p><p>Undone moves still count as moves.</p><button class="btn" id="ok">Got it</button>`);
   $("ok").onclick=close
 }
 function applyTheme(){const r=document.documentElement;if(S.theme==="system")delete r.dataset.theme;else r.dataset.theme=S.theme}
@@ -490,7 +491,7 @@ function welcome(go){
 }
 Promise.all([fetch("words.json").then(r=>r.json()),fetch("levels.json").then(r=>r.json())]).then(([recs,lv])=>{
   LEVELS=lv.levels.map(l=>[l[0],l[1]]);TIERS=lv.tiers.map(nm=>{const ix=lv.levels.map((l,i)=>l[2]===lv.tiers.indexOf(nm)?i:-1).filter(i=>i>=0);return [nm,ix[0],ix.at(-1)]});
-  for(const r of recs){const ok=w=>/^[a-z]+$/.test(w);const c=r.common.split(" ").filter(ok),o=r.other.split(" ").filter(ok);COM[r.len]=new Set(c);ALL[r.len]=new Set([...c,...o])}
+  for(const r of recs){const ok=w=>/^[a-z]+$/.test(w);const c=r.common.split(" ").filter(ok),o=r.other.split(" ").filter(ok),x=(r.sensitive||"").split(" ").filter(ok);COM[r.len]=new Set(c);SHOW[r.len]=new Set([...c,...o]);ALL[r.len]=new Set([...c,...o,...x])}
   window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})
 }).catch(()=>{$("load").textContent="Couldn't load the word list. Reload to try again."});
 }

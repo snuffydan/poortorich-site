@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get Poor to Rich: Word Ladder</title>
+  <meta name="description" content="Turn POOR into RICH, one letter at a time. A free word puzzle for iPhone, iPad and Android.">
+  <link rel="canonical" href="https://snuffydan.github.io/poortorich-site/get/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Poor to Rich">
+  <meta property="og:title" content="Poor to Rich: Word Ladder">
+  <meta property="og:description" content="Turn POOR into RICH, one letter at a time. A free word puzzle for iPhone, iPad and Android.">
+  <meta property="og:url" content="https://snuffydan.github.io/poortorich-site/get/">
+  <meta property="og:image" content="https://snuffydan.github.io/poortorich-site/assets/get-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Poor to Rich logo: RICH in gold letter tiles climbing up to a crown.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/logo.png" type="image/png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    .get { text-align: center; padding: 24px 0; }
+    .get img { display: block; width: 160px; height: 160px; border-radius: 36px; margin: 0 auto 24px; }
+    .get .lede { margin-bottom: 28px; }
+    .get .soon { font-weight: 700; font-size: 19px; }
+    .get .stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .get [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <a class="brand" href="../" aria-label="Poor to Rich: Word Ladder">
+        <span class="tiles" aria-hidden="true"><span>P</span><span>O</span><span>O</span><span>R</span></span>
+        <span class="arrow" aria-hidden="true">→</span>
+        <span class="tiles rich" aria-hidden="true"><span>R</span><span>I</span><span>C</span><span>H</span></span>
+      </a>
+      <nav>
+        <a href="../">Support</a>
+        <a href="../privacy/">Privacy</a>
+        <a href="../terms/">Terms</a>
+      </nav>
+    </header>
+
+    <main class="get">
+      <img src="../assets/logo.png" width="160" height="160" alt="">
+      <h1>Poor to Rich: Word Ladder</h1>
+      <p class="lede">Turn POOR into RICH, one letter at a time.</p>
+      <div class="stores">
+        <a class="button" id="ios" hidden href="https://apps.apple.com/app/id6851257199">Get it on the App Store</a>
+        <a class="button" id="android" hidden href="https://play.google.com/store/apps/details?id=app.poortorich.android">Get it on Google Play</a>
+      </div>
+      <p class="soon" id="soon">Coming soon to iPhone, iPad and Android</p>
+    </main>
+
+    <footer class="site">
+      © 2026 Poor to Rich: Word Ladder · <a href="../">Support</a> · <a href="../privacy/">Privacy Policy</a> · <a href="../terms/">Terms of Use</a> · <a href="../delete-data/">Delete your data</a>
+    </footer>
+  </div>
+
+  <script>
+    // STORE SWITCHES: change false to true on the day that store page goes live. Nothing else needs changing.
+    // The app shares this page's address (/get/), so never move or rename it.
+    var LIVE = {
+      ios: false,     // App Store
+      android: false  // Google Play
+    };
+
+    // An iPad can call itself a Mac, but no Mac has a touch screen.
+    var ua = navigator.userAgent;
+    var device = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios"
+      : /Android/.test(ua) ? "android" : "other";
+    var soon = document.getElementById("soon");
+
+    // A phone whose own store is off keeps the "coming soon" page. Everyone else sees a link for each live store.
+    if (device === "other" ? LIVE.ios || LIVE.android : LIVE[device]) {
+      document.getElementById("ios").hidden = !LIVE.ios;
+      document.getElementById("android").hidden = !LIVE.android;
+      if (LIVE.ios && LIVE.android) soon.hidden = true;
+      else soon.textContent = LIVE.ios ? "Coming soon to Android" : "Coming soon to iPhone and iPad";
+      // Phones and iPads go straight to their store. The links above stay in case that fails.
+      if (device !== "other") location.replace(document.getElementById(device).href);
+    }
+  </script>
+</body>
+</html>
